@@ -1,0 +1,96 @@
+{% macro field(f, cls="") %}
+  {% if f.type == "BooleanField" %}
+    <div class="form-check mb-3 {{ cls }}">
+      {{ f(class_="form-check-input") }} {{ f.label(class_="form-check-label") }}
+    </div>
+  {% else %}
+    <div class="mb-3 {{ cls }}">
+      {{ f.label(class_="form-label") }}
+      {% if f.type == "SelectField" %}
+        {{ f(class_="form-select" + (" is-invalid" if f.errors else "")) }}
+      {% else %}
+        {{ f(class_="form-control" + (" is-invalid" if f.errors else "")) }}
+      {% endif %}
+      {% for e in f.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+    </div>
+  {% endif %}
+{% endmacro %}
+
+{% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endmacro %}
+
+{% macro poster(movie, cls="") %}
+  {% if movie.poster_url %}
+    <img src="{{ movie.poster_url }}" alt="{{ movie.title }} poster" class="poster {{ cls }}" loading="lazy">
+  {% else %}
+    <div class="poster poster-placeholder {{ cls }}" style="--h: {{ (movie.id * 47) % 360 }}" role="img" aria-label="{{ movie.title }}">
+      <i class="bi bi-film"></i><span>{{ movie.title }}</span>
+    </div>
+  {% endif %}
+{% endmacro %}
+
+{% macro stars(value) %}
+  {%- if value is none -%}<span class="text-body-secondary small">No ratings yet</span>
+  {%- else -%}
+    <span class="text-warning" title="{{ value }} / 5" aria-label="{{ value }} out of 5 stars">
+      {%- for i in range(1, 6) -%}
+        <i class="bi {{ 'bi-star-fill' if value >= i else ('bi-star-half' if value >= i - 0.5 else 'bi-star') }}"></i>
+      {%- endfor -%}
+    </span>
+  {%- endif -%}
+{% endmacro %}
+
+{% macro movie_card(movie) %}
+  {% set available = movie.available_copies > 0 %}
+  <a class="movie-card {{ '' if available else 'unavailable' }}" href="{{ url_for('main.movie_detail', movie_id=movie.id) }}">
+    <div class="poster-wrap">
+      {{ poster(movie) }}
+      <div class="overlay">
+        {% if movie.imdb_rating %}<span class="score"><i class="bi bi-star-fill"></i>{{ movie.imdb_rating }}</span>{% else %}<span></span>{% endif %}
+        <span class="cta">View details <i class="bi bi-arrow-right"></i></span>
+      </div>
+      {% if not available %}<span class="sold-out">Rented out</span>{% endif %}
+    </div>
+    <div class="meta">
+      <div class="title">{{ movie.title }}</div>
+      <div class="sub">
+        <span>{{ movie.release_year or "" }}{% if movie.genres %} · {{ (movie.genres|sort(attribute='name')|first).name }}{% endif %}</span>
+        <span class="price">{{ movie.daily_rate|money }}</span>
+      </div>
+    </div>
+  </a>
+{% endmacro %}
+
+{% macro row(title, movies, link=None, link_text="See all") %}
+  {% if movies %}
+  <div class="section-title"><h2>{{ title }}</h2>{% if link %}<a href="{{ link }}">{{ link_text }} <i class="bi bi-chevron-right"></i></a>{% endif %}</div>
+  <div class="scroller" data-scroller>
+    <button class="btn btn-icon scroller-btn prev" type="button" aria-label="Scroll left"><i class="bi bi-chevron-left"></i></button>
+    <div class="scroller-track">
+      {% for m in movies %}<div>{{ movie_card(m) }}</div>{% endfor %}
+    </div>
+    <button class="btn btn-icon scroller-btn next" type="button" aria-label="Scroll right"><i class="bi bi-chevron-right"></i></button>
+  </div>
+  {% endif %}
+{% endmacro %}
+
+{% macro person_avatar(p, cls="") %}
+  {% if p.photo_url %}<img src="{{ p.photo_url }}" class="avatar {{ cls }}" alt="{{ p.name }}">
+  {% else %}<span class="avatar {{ cls }}" aria-hidden="true">{{ (p.name.split()|map('first')|join(''))[:2] }}</span>{% endif %}
+{% endmacro %}
+
+{% macro pagination(p, endpoint) %}
+  {% if p.pages > 1 %}
+  {% set args = request.args.to_dict() %}
+  {% set _ = args.pop('page', None) %}
+  {% set _ = args.update(request.view_args or {}) %}
+  <nav class="mt-5" aria-label="Pagination"><ul class="pagination justify-content-center flex-wrap">
+    <li class="page-item {{ 'disabled' if not p.has_prev }}"><a class="page-link" href="{{ url_for(endpoint, page=p.prev_num, **args) }}" aria-label="Previous"><i class="bi bi-chevron-left"></i></a></li>
+    {% for n in p.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+      {% if n %}
+        <li class="page-item {{ 'active' if n == p.page }}"><a class="page-link" href="{{ url_for(endpoint, page=n, **args) }}">{{ n }}</a></li>
+      {% else %}<li class="page-item disabled"><span class="page-link">…</span></li>{% endif %}
+    {% endfor %}
+    <li class="page-item {{ 'disabled' if not p.has_next }}"><a class="page-link" href="{{ url_for(endpoint, page=p.next_num, **args) }}" aria-label="Next"><i class="bi bi-chevron-right"></i></a></li>
+  </ul></nav>
+  {% endif %}
+{% endmacro %}

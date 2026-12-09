@@ -1,0 +1,35 @@
+{% extends "admin/layout.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}{{ user.full_name }}{% endblock %}
+{% block admin %}
+<h1 class="mb-1" style="font-size:clamp(1.6rem,2.5vw,2.1rem)">{{ user.full_name }}</h1>
+<p class="text-body-secondary">{{ user.email }} · joined {{ user.created_at|d }}{% if balance > 0 %} · <span class="text-warning">owes {{ balance|money }}</span>{% endif %}</p>
+<div class="row g-4">
+  <div class="col-lg-5">
+    <form method="post" novalidate class="panel p-4">
+      {{ form.hidden_tag() }}
+      <fieldset {{ 'disabled' if not current_user.is_admin }}>
+        <div class="row">{{ m.field(form.first_name, "col-sm-6") }}{{ m.field(form.last_name, "col-sm-6") }}</div>
+        {{ m.field(form.phone) }}{{ m.field(form.address) }}{{ m.field(form.role) }}{{ m.field(form.active) }}
+        {{ form.submit(class_="btn btn-warning") }}
+      </fieldset>
+      {% if not current_user.is_admin %}<small class="text-body-secondary mt-2">Only admins can edit users.</small>{% endif %}
+    </form>
+  </div>
+  <div class="col-lg-7">
+    <h2 class="h5">Rentals ({{ rentals|length }})</h2>
+    <div class="table-responsive"><table class="table table-sm align-middle">
+      <thead><tr><th>Movie</th><th>Rented</th><th>Due</th><th>Returned</th><th>Late fee</th><th>Status</th><th></th></tr></thead>
+      <tbody>{% for r in rentals %}
+        <tr><td>{{ r.movie.title }}</td><td>{{ r.rented_at|d }}</td><td>{{ r.due_at|d }}</td><td>{{ r.returned_at|d }}</td>
+          <td>{{ r.accrued_late_fee|money }}</td><td><span class="badge text-bg-{{ r.status_badge }}">{{ r.status }}</span></td>
+          <td class="text-end text-nowrap">{% include "admin/_rental_actions.html" %}</td></tr>
+      {% else %}<tr><td colspan="7" class="text-body-secondary">No rentals.</td></tr>{% endfor %}</tbody>
+    </table></div>
+    <h2 class="h5 mt-4">Payments ({{ payments|length }})</h2>
+    <table class="table table-sm"><tbody>{% for p in payments %}
+      <tr><td>{{ p.created_at|d }}</td><td><code>{{ p.reference }}</code></td><td>{{ p.kind }}</td><td>{{ p.method }}</td><td class="text-end">{{ p.amount|money }}</td></tr>
+    {% else %}<tr><td class="text-body-secondary">No payments.</td></tr>{% endfor %}</tbody></table>
+  </div>
+</div>
+{% endblock %}

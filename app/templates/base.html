@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#09090d">
+  <script>
+    // Apply the saved (or system) theme before first paint to avoid a flash
+    (function () {
+      var saved = null;
+      try { saved = localStorage.getItem('rb-theme'); } catch (e) {}
+      var theme = saved || (window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+      document.documentElement.setAttribute('data-bs-theme', theme);
+    })();
+  </script>
+  <title>{% block title %}Movie Rental{% endblock %} · ReelBox</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ff6a3d'/%3E%3Cstop offset='1' stop-color='%23ffb547'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='9' fill='url(%23g)'/%3E%3Cpath d='M12 9.5v13l10-6.5z' fill='%231b1006'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+</head>
+<body class="d-flex flex-column min-vh-100">
+{% set ep = request.endpoint or "" %}
+<nav class="navbar navbar-expand-lg navbar-glass sticky-top py-2">
+  <div class="container">
+    <a class="navbar-brand brand" href="{{ url_for('main.index') }}"><span class="brand-mark"><i class="bi bi-play-fill"></i></span>ReelBox</a>
+    <div class="d-flex align-items-center ms-auto ms-lg-3 order-lg-last">
+      <button class="theme-toggle" type="button" id="themeToggle" aria-label="Switch color theme" title="Switch light/dark theme">
+        <i class="bi bi-moon-stars-fill"></i><i class="bi bi-sun-fill"></i>
+      </button>
+    </div>
+    <button class="navbar-toggler border-0 ms-2" type="button" data-bs-toggle="collapse" data-bs-target="#nav" aria-label="Toggle navigation"><span class="navbar-toggler-icon"></span></button>
+    <div class="collapse navbar-collapse" id="nav">
+      <ul class="navbar-nav me-auto ms-lg-3 gap-lg-1">
+        <li class="nav-item"><a class="nav-link {{ 'active' if ep == 'main.index' }}" href="{{ url_for('main.index') }}">Home</a></li>
+        <li class="nav-item"><a class="nav-link {{ 'active' if ep in ('main.catalog', 'main.movie_detail') }}" href="{{ url_for('main.catalog') }}">Movies</a></li>
+        <li class="nav-item"><a class="nav-link {{ 'active' if ep in ('main.actors', 'main.actor_detail', 'main.director_detail') }}" href="{{ url_for('main.actors') }}">Actors</a></li>
+        {% if current_user.is_authenticated %}
+          <li class="nav-item"><a class="nav-link {{ 'active' if ep.startswith('rentals.') }}" href="{{ url_for('rentals.my_rentals') }}">My rentals</a></li>
+          <li class="nav-item"><a class="nav-link {{ 'active' if ep == 'account.wishlist' }}" href="{{ url_for('account.wishlist') }}">Wishlist</a></li>
+        {% endif %}
+      </ul>
+      <form class="nav-search me-lg-3 my-2 my-lg-0" action="{{ url_for('main.catalog') }}" role="search">
+        <i class="bi bi-search"></i>
+        <input class="form-control form-control-sm" type="search" name="q" placeholder="Search movies, actors, directors" value="{{ request.args.get('q', '') if ep == 'main.catalog' else '' }}" aria-label="Search">
+      </form>
+      <ul class="navbar-nav align-items-lg-center gap-2">
+        {% if current_user.is_authenticated %}
+          {% if current_user.is_staff %}
+            <li class="nav-item"><a class="btn btn-sm btn-outline-light" href="{{ url_for('admin.dashboard') }}"><i class="bi bi-grid-1x2"></i> Admin</a></li>
+          {% endif %}
+          <li class="nav-item dropdown">
+            <a class="nav-link dropdown-toggle d-flex align-items-center gap-2" href="#" data-bs-toggle="dropdown" aria-expanded="false">
+              <span class="avatar-chip">{{ current_user.first_name[0]|upper }}</span><span class="d-lg-none">{{ current_user.first_name }}</span>
+            </a>
+            <ul class="dropdown-menu dropdown-menu-end">
+              <li class="px-3 py-2"><div class="fw-bold">{{ current_user.full_name }}</div><div class="small text-body-secondary">{{ current_user.email }}</div></li>
+              <li><hr class="dropdown-divider"></li>
+              <li><a class="dropdown-item" href="{{ url_for('account.profile') }}"><i class="bi bi-person me-2"></i>Profile</a></li>
+              <li><a class="dropdown-item" href="{{ url_for('rentals.my_rentals') }}"><i class="bi bi-collection-play me-2"></i>My rentals</a></li>
+              <li><a class="dropdown-item" href="{{ url_for('account.payments') }}"><i class="bi bi-receipt me-2"></i>Payment history</a></li>
+              <li><a class="dropdown-item" href="{{ url_for('account.change_password') }}"><i class="bi bi-shield-lock me-2"></i>Change password</a></li>
+              <li><hr class="dropdown-divider"></li>
+              <li><form method="post" action="{{ url_for('auth.logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="dropdown-item text-danger"><i class="bi bi-box-arrow-right me-2"></i>Log out</button></form></li>
+            </ul>
+          </li>
+        {% else %}
+          <li class="nav-item"><a class="nav-link" href="{{ url_for('auth.login') }}">Log in</a></li>
+          <li class="nav-item"><a class="btn btn-warning btn-sm" href="{{ url_for('auth.register') }}">Get started</a></li>
+        {% endif %}
+      </ul>
+    </div>
+  </div>
+</nav>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+{% if messages %}
+<div class="toast-stack" aria-live="polite">
+  {% for category, message in messages %}
+    {% set cat = category if category in ('success', 'danger', 'warning', 'info') else 'info' %}
+    <div class="rb-toast {{ cat }}" role="{{ 'alert' if cat == 'danger' else 'status' }}">
+      <i class="ico bi {{ {'success': 'bi-check-circle-fill', 'danger': 'bi-x-circle-fill', 'warning': 'bi-exclamation-triangle-fill', 'info': 'bi-info-circle-fill'}[cat] }}"></i>
+      <div>{{ message }}</div>
+      <button type="button" class="btn-close" aria-label="Dismiss"></button>
+    </div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endwith %}
+
+<main class="flex-grow-1">
+  {% block full %}
+  <div class="container py-4 py-lg-5">
+    {% block content %}{% endblock %}
+  </div>
+  {% endblock %}
+</main>
+
+<footer class="site-footer">
+  <div class="container d-flex flex-wrap gap-3 justify-content-between align-items-center">
+    <a class="brand fs-6 text-body" href="{{ url_for('main.index') }}"><span class="brand-mark" style="width:26px;height:26px;border-radius:8px;font-size:.85rem"><i class="bi bi-play-fill"></i></span>ReelBox</a>
+    <div class="d-flex gap-4">
+      <a href="{{ url_for('main.catalog') }}">Movies</a>
+      <a href="{{ url_for('main.actors') }}">Actors</a>
+      {% if current_user.is_authenticated %}<a href="{{ url_for('rentals.my_rentals') }}">My rentals</a>{% endif %}
+    </div>
+    <span>&copy; ReelBox · Payments in this demo are simulated</span>
+  </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  // Toasts: dismiss on click, auto-hide after a few seconds (errors stay until dismissed)
+  document.querySelectorAll('.rb-toast').forEach((t, i) => {
+    const close = () => { t.classList.add('hide'); setTimeout(() => t.remove(), 300); };
+    t.querySelector('.btn-close').addEventListener('click', close);
+    if (!t.classList.contains('danger')) setTimeout(close, 5000 + i * 600);
+  });
+  // Theme toggle: remembers the choice; follows the OS until the user picks one
+  (function () {
+    const root = document.documentElement, meta = document.querySelector('meta[name="theme-color"]');
+    const apply = (theme, animate) => {
+      if (animate) { root.classList.add('theme-anim'); setTimeout(() => root.classList.remove('theme-anim'), 400); }
+      root.setAttribute('data-bs-theme', theme);
+      meta.setAttribute('content', theme === 'light' ? '#f5f5f8' : '#09090d');
+      document.getElementById('themeToggle').setAttribute('aria-label', theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme');
+      window.dispatchEvent(new CustomEvent('rb-theme-change', { detail: theme }));
+    };
+    apply(root.getAttribute('data-bs-theme'), false);
+    document.getElementById('themeToggle').addEventListener('click', () => {
+      const next = root.getAttribute('data-bs-theme') === 'light' ? 'dark' : 'light';
+      try { localStorage.setItem('rb-theme', next); } catch (e) {}
+      apply(next, true);
+    });
+    if (window.matchMedia) matchMedia('(prefers-color-scheme: light)').addEventListener('change', e => {
+      let saved = null; try { saved = localStorage.getItem('rb-theme'); } catch (_) {}
+      if (!saved) apply(e.matches ? 'light' : 'dark', true);
+    });
+  })();
+  // Horizontal scrollers
+  document.querySelectorAll('[data-scroller]').forEach(s => {
+    const track = s.querySelector('.scroller-track');
+    s.querySelectorAll('.scroller-btn').forEach(b => b.addEventListener('click', () =>
+      track.scrollBy({ left: (b.classList.contains('next') ? 1 : -1) * track.clientWidth * 0.85, behavior: 'smooth' })));
+  });
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}Sign up{% endblock %}
+{% block full %}
+<div class="auth-wrap">
+  {% include "auth/_art.html" %}
+  <div class="auth-form"><div class="inner">
+    <h1 class="h2 mb-1">Create your account</h1>
+    <p class="text-body-secondary mb-4">It's free. You only pay when you rent.</p>
+    <form method="post" novalidate>
+      {{ form.hidden_tag() }}
+      <div class="row g-2">{{ m.field(form.first_name, "col-sm-6") }}{{ m.field(form.last_name, "col-sm-6") }}</div>
+      {{ m.field(form.email) }}{{ m.field(form.phone) }}
+      <div class="row g-2">{{ m.field(form.password, "col-sm-6") }}{{ m.field(form.confirm, "col-sm-6") }}</div>
+      {{ form.submit(class_="btn btn-warning btn-lg w-100") }}
+    </form>
+    <p class="mt-4 mb-0 text-center text-body-secondary">Already have an account? <a href="{{ url_for('auth.login') }}">Log in</a></p>
+  </div></div>
+</div>
+{% endblock %}

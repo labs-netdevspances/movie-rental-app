@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}Browse movies{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="eyebrow mb-1">Catalog</div>
+    <h1>{% if filters.q %}Results for “{{ filters.q }}”{% else %}Browse movies{% endif %}</h1>
+  </div>
+  <form class="d-flex align-items-center gap-2" method="get">
+    {% for k, v in request.args.items() if k not in ('sort', 'page') %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+    <label class="small text-body-secondary text-nowrap" for="sort">Sort by</label>
+    <select class="form-select form-select-sm" id="sort" name="sort" onchange="this.form.submit()">
+      {% for key, label in sorts.items() %}<option value="{{ key }}" {{ 'selected' if filters.sort == key }}>{{ label }}</option>{% endfor %}
+    </select>
+  </form>
+</div>
+
+<div class="chip-row mb-4">
+  <a class="chip {{ 'active' if not filters.genre }}" href="{{ url_with(genre=None) }}">All genres</a>
+  {% for g in genres %}<a class="chip {{ 'active' if filters.genre == g.id }}" href="{{ url_with(genre=g.id) }}">{{ g.name }}</a>{% endfor %}
+</div>
+
+<div class="row g-4">
+  <aside class="col-lg-3">
+    <form class="panel filter-panel" method="get">
+      <input type="hidden" name="sort" value="{{ filters.sort }}">
+      {% if filters.genre %}<input type="hidden" name="genre" value="{{ filters.genre }}">{% endif %}
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <span class="fw-bold"><i class="bi bi-sliders me-1"></i> Filters</span>
+        <a class="small" href="{{ url_for('main.catalog') }}">Reset</a>
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="f-q">Keyword</label>
+        <input class="form-control" id="f-q" name="q" value="{{ filters.q }}" placeholder="Title, actor, director">
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="f-year">Release year</label>
+        <select class="form-select" id="f-year" name="year">
+          <option value="">Any year</option>
+          {% for y in years %}<option {{ 'selected' if filters.year == y }}>{{ y }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="f-mpaa">Age rating</label>
+        <select class="form-select" id="f-mpaa" name="mpaa">
+          <option value="">Any</option>
+          {% for r in ratings %}<option {{ 'selected' if filters.mpaa == r }}>{{ r }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="f-score">IMDb score</label>
+        <select class="form-select" id="f-score" name="min_score">
+          <option value="">Any score</option>
+          {% for s in [9, 8.5, 8, 7.5, 7] %}<option value="{{ s }}" {{ 'selected' if filters.min_score == s }}>{{ s }}+</option>{% endfor %}
+        </select>
+      </div>
+      <div class="form-check form-switch mb-4">
+        <input class="form-check-input" type="checkbox" role="switch" name="available" value="1" id="avail" {{ 'checked' if filters.available }}>
+        <label class="form-check-label" for="avail">Available now</label>
+      </div>
+      <button class="btn btn-warning w-100">Apply filters</button>
+    </form>
+  </aside>
+  <div class="col-lg-9">
+    <div class="toolbar">
+      <span class="text-body-secondary">{{ pagination.total }} movie{{ 's' if pagination.total != 1 }}</span>
+      <div class="d-flex flex-wrap gap-2">
+        {% if filters.q %}<a class="chip" href="{{ url_with(q=None) }}">“{{ filters.q }}” <i class="bi bi-x"></i></a>{% endif %}
+        {% if filters.year %}<a class="chip" href="{{ url_with(year=None) }}">{{ filters.year }} <i class="bi bi-x"></i></a>{% endif %}
+        {% if filters.mpaa %}<a class="chip" href="{{ url_with(mpaa=None) }}">{{ filters.mpaa }} <i class="bi bi-x"></i></a>{% endif %}
+        {% if filters.min_score %}<a class="chip" href="{{ url_with(min_score=None) }}">IMDb {{ filters.min_score }}+ <i class="bi bi-x"></i></a>{% endif %}
+        {% if filters.available %}<a class="chip" href="{{ url_with(available=None) }}">Available now <i class="bi bi-x"></i></a>{% endif %}
+      </div>
+    </div>
+    {% if movies %}
+    <div class="row row-cols-2 row-cols-sm-3 row-cols-xl-4 g-4">
+      {% for movie in movies %}<div class="col">{{ m.movie_card(movie) }}</div>{% endfor %}
+    </div>
+    {{ m.pagination(pagination, 'main.catalog') }}
+    {% else %}
+    <div class="empty-state panel"><i class="bi bi-camera-reels"></i><p class="fs-5 fw-semibold text-body mb-1">No movies match</p><p>Try removing a filter or searching for something else.</p>
+      <a class="btn btn-outline-light" href="{{ url_for('main.catalog') }}">Clear all filters</a></div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

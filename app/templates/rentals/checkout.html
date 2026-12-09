@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}Checkout · {{ movie.title }}{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-xl-10">
+  <a class="small text-body-secondary text-decoration-none" href="{{ url_for('main.movie_detail', movie_id=movie.id) }}"><i class="bi bi-arrow-left"></i> Back to {{ movie.title }}</a>
+  <h1 class="h2 mt-3 mb-4">Checkout</h1>
+  {% if blocker %}<div class="alert alert-danger d-flex gap-3 align-items-center"><i class="bi bi-x-octagon-fill fs-4"></i><div>{{ blocker }} <a href="{{ url_for('rentals.my_rentals') }}" class="alert-link">Go to my rentals</a></div></div>{% endif %}
+  <form method="post" novalidate class="row g-4">
+    {{ form.hidden_tag() }}
+    <div class="col-lg-7">
+      <div class="panel d-flex gap-4">
+        <div style="width:140px;flex:none">{{ m.poster(movie) }}</div>
+        <div class="flex-grow-1">
+          <h2 class="h4 mb-1">{{ movie.title }}</h2>
+          <div class="meta-row small mb-3"><span>{{ movie.release_year }}</span>{% if movie.mpaa_rating %}<span class="sep"></span><span>{{ movie.mpaa_rating }}</span>{% endif %}{% if movie.imdb_rating %}<span class="sep"></span><span><i class="bi bi-star-fill text-warning"></i> {{ movie.imdb_rating }}</span>{% endif %}</div>
+          <label class="form-label" for="days">Rental period</label>
+          <select name="days" id="days" class="form-select mb-3" onchange="updateTotal()">
+            {% for d in range(1, config.RENTAL_MAX_DAYS + 1) %}<option value="{{ d }}" {{ 'selected' if d == days }}>{{ d }} day{{ 's' if d > 1 }}</option>{% endfor %}
+          </select>
+          {{ m.field(form.method) }}
+        </div>
+      </div>
+      <p class="small text-body-secondary mt-3"><i class="bi bi-shield-check"></i> Payment is simulated in this demo; no card details are collected. Late returns cost {{ config.LATE_FEE_PER_DAY|money }} per day.</p>
+    </div>
+    <div class="col-lg-5">
+      <div class="glass p-4">
+        <div class="fw-bold mb-3">Order summary</div>
+        <div class="summary-row"><span class="text-body-secondary">Daily rate</span><span>{{ movie.daily_rate|money }}</span></div>
+        <div class="summary-row"><span class="text-body-secondary">Days</span><span id="ndays">{{ days }}</span></div>
+        <div class="summary-row"><span class="text-body-secondary">Due back</span><span id="due"></span></div>
+        <div class="summary-row total"><span>Total</span><span id="total">{{ total|money }}</span></div>
+        <button class="btn btn-warning btn-lg w-100 mt-3" {{ 'disabled' if blocker or not movie.is_available }}><i class="bi bi-lock-fill"></i> Confirm &amp; pay</button>
+      </div>
+    </div>
+  </form>
+</div></div>
+{% endblock %}
+{% block scripts %}
+<script>
+  const rate = {{ movie.daily_rate|float }};
+  function updateTotal() {
+    const d = parseInt(document.getElementById('days').value, 10);
+    document.getElementById('total').textContent = '$' + (rate * d).toFixed(2);
+    document.getElementById('ndays').textContent = d;
+    document.getElementById('due').textContent = new Date(Date.now() + d * 864e5)
+      .toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+  }
+  updateTotal();
+</script>
+{% endblock %}

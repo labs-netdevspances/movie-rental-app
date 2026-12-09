@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}My profile{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="eyebrow mb-1">Account</div><h1>My profile</h1></div></div>
+{% include "account/_nav.html" %}
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="panel text-center py-4">
+      <span class="avatar avatar-lg mb-3" style="background: var(--rb-grad); color:#1b1006; border:0">{{ current_user.first_name[0] }}{{ current_user.last_name[0] }}</span>
+      <div class="fs-5 fw-bold">{{ current_user.full_name }}</div>
+      <div class="small text-body-secondary mb-3">{{ current_user.email }} · member since {{ current_user.created_at.strftime('%b %Y') }}</div>
+      <div class="row g-2 text-start">
+        {% for label, value in [("Rentals", stats.total_rentals), ("Active", stats.active), ("Reviews", stats.reviews), ("Fees due", stats.balance|money)] %}
+        <div class="col-6"><div class="p-3 rounded-3" style="background: var(--rb-surface-2)"><div class="small text-body-secondary">{{ label }}</div><div class="fs-5 fw-bold">{{ value }}</div></div></div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-8">
+    <div class="panel p-4">
+      <h2 class="h5 mb-3">Personal details</h2>
+      <form method="post" novalidate>{{ form.hidden_tag() }}
+        <div class="row g-2">{{ m.field(form.first_name, "col-sm-6") }}{{ m.field(form.last_name, "col-sm-6") }}</div>
+        {{ m.field(form.phone) }}{{ m.field(form.address) }}
+        {{ form.submit(class_="btn btn-warning") }}
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

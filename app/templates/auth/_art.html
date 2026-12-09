@@ -1,0 +1,10 @@
+<div class="auth-art">
+  <div class="collage" aria-hidden="true">
+    {% for col in range(4) %}<div class="d-grid gap-3">{% for src in posters[col::4] %}<img src="{{ src }}" alt="">{% endfor %}</div>{% endfor %}
+  </div>
+  <div class="copy">
+    <span class="brand-mark mb-3"><i class="bi bi-play-fill"></i></span>
+    <h2 class="display-6 fw-bold mb-2">Your next favourite movie<br><span class="text-gradient">is a click away.</span></h2>
+    <p class="text-body-secondary mb-0">Classics and new releases. Rent for a day or two weeks.</p>
+  </div>
+</div>

@@ -1,0 +1,22 @@
+{% extends "admin/layout.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}Payments{% endblock %}
+{% block admin %}
+<div class="page-head">
+  <h1>Payments</h1><div class="fs-5">Total: <strong class="text-success">{{ total|money }}</strong></div>
+</div>
+<ul class="nav nav-pills mb-3">
+  {% for k, label in [('', 'All'), ('rental', 'Rentals'), ('late_fee', 'Late fees')] %}
+  <li class="nav-item"><a class="nav-link {{ 'active' if kind == k }}" href="{{ url_for('admin.payments', kind=k or None) }}">{{ label }}</a></li>
+  {% endfor %}
+</ul>
+<div class="table-responsive"><table class="table table-sm align-middle">
+  <thead><tr><th>Date</th><th>Reference</th><th>Customer</th><th>Movie</th><th>Type</th><th>Method</th><th class="text-end">Amount</th></tr></thead>
+  <tbody>{% for p in pagination.items %}
+    <tr><td>{{ p.created_at|dt }}</td><td><code>{{ p.reference }}</code></td>
+      <td><a href="{{ url_for('admin.user_detail', user_id=p.user_id) }}">{{ p.user.full_name }}</a></td>
+      <td>{{ p.rental.movie.title }}</td><td>{{ p.kind }}</td><td>{{ p.method }}</td><td class="text-end">{{ p.amount|money }}</td></tr>
+  {% else %}<tr><td colspan="7" class="text-body-secondary">No payments.</td></tr>{% endfor %}</tbody>
+</table></div>
+{{ m.pagination(pagination, 'admin.payments') }}
+{% endblock %}

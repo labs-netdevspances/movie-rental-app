@@ -1,0 +1,26 @@
+{% extends "admin/layout.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}Users{% endblock %}
+{% block admin %}
+<div class="page-head"><h1>Customers &amp; users</h1></div>
+<form class="row g-2 mb-3">
+  <div class="col-sm-6"><input class="form-control" name="q" value="{{ q }}" placeholder="Name, email or phone"></div>
+  <div class="col-sm-3"><select class="form-select" name="role"><option value="">All roles</option>{% for r in roles %}<option {{ 'selected' if role == r }}>{{ r }}</option>{% endfor %}</select></div>
+  <div class="col-sm-3"><button class="btn btn-outline-light w-100">Filter</button></div>
+</form>
+<div class="table-responsive"><table class="table align-middle">
+  <thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Role</th><th>Active rentals</th><th>Joined</th><th>Status</th></tr></thead>
+  <tbody>
+  {% for u in pagination.items %}
+    <tr>
+      <td><a href="{{ url_for('admin.user_detail', user_id=u.id) }}">{{ u.full_name }}</a></td>
+      <td>{{ u.email }}</td><td>{{ u.phone or "—" }}</td>
+      <td><span class="badge text-bg-{{ 'warning' if u.role == 'admin' else ('info' if u.role == 'staff' else 'secondary') }}">{{ u.role }}</span></td>
+      <td>{{ u.active_rental_count() }}</td><td>{{ u.created_at|d }}</td>
+      <td><span class="badge text-bg-{{ 'success' if u.active else 'danger' }}">{{ 'Active' if u.active else 'Disabled' }}</span></td>
+    </tr>
+  {% else %}<tr><td colspan="7" class="text-body-secondary">No users found.</td></tr>{% endfor %}
+  </tbody>
+</table></div>
+{{ m.pagination(pagination, 'admin.users') }}
+{% endblock %}

@@ -1,0 +1,6 @@
+{% import "_macros.html" as m with context %}
+{% if not r.is_returned %}
+  <form class="d-inline" method="post" action="{{ url_for('admin.rental_return', rental_id=r.id) }}">{{ m.csrf() }}<button class="btn btn-sm btn-outline-warning">Check in</button></form>
+{% elif r.fee_outstanding and current_user.is_admin %}
+  <form class="d-inline" method="post" action="{{ url_for('admin.rental_waive', rental_id=r.id) }}" onsubmit="return confirm('Waive this late fee?')">{{ m.csrf() }}<button class="btn btn-sm btn-outline-secondary">Waive fee</button></form>
+{% endif %}

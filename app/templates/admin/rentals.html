@@ -1,0 +1,28 @@
+{% extends "admin/layout.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}Rentals{% endblock %}
+{% block admin %}
+<div class="page-head"><h1>Rentals</h1></div>
+<ul class="nav nav-pills mb-3">
+  {% for s, label in [('active','Active'), ('overdue','Overdue'), ('unpaid','Unpaid fees'), ('returned','Returned'), ('all','All')] %}
+  <li class="nav-item"><a class="nav-link {{ 'active' if status == s }}" href="{{ url_for('admin.rentals', status=s, q=q or None) }}">{{ label }}</a></li>
+  {% endfor %}
+</ul>
+<form class="d-flex gap-2 mb-3"><input type="hidden" name="status" value="{{ status }}"><input class="form-control" name="q" value="{{ q }}" placeholder="Movie title or customer"><button class="btn btn-outline-light">Search</button></form>
+<div class="table-responsive"><table class="table align-middle">
+  <thead><tr><th>#</th><th>Movie</th><th>Customer</th><th>Rented</th><th>Due</th><th>Returned</th><th>Fee</th><th>Late fee</th><th>Status</th><th></th></tr></thead>
+  <tbody>
+  {% for r in pagination.items %}
+    <tr>
+      <td>{{ r.id }}</td><td>{{ r.movie.title }}</td>
+      <td><a href="{{ url_for('admin.user_detail', user_id=r.user.id) }}">{{ r.user.full_name }}</a></td>
+      <td>{{ r.rented_at|d }}</td><td>{{ r.due_at|d }}</td><td>{{ r.returned_at|d }}</td>
+      <td>{{ r.rental_fee|money }}</td><td>{{ r.accrued_late_fee|money }}</td>
+      <td><span class="badge text-bg-{{ r.status_badge }}">{{ r.status }}</span></td>
+      <td class="text-end text-nowrap">{% include "admin/_rental_actions.html" %}</td>
+    </tr>
+  {% else %}<tr><td colspan="10" class="text-body-secondary">No rentals.</td></tr>{% endfor %}
+  </tbody>
+</table></div>
+{{ m.pagination(pagination, 'admin.rentals') }}
+{% endblock %}

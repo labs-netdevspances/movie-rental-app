@@ -1,0 +1,129 @@
+{% extends "admin/layout.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}Admin dashboard{% endblock %}
+{% block admin %}
+<div class="page-head">
+  <div><div class="eyebrow mb-1">Admin</div><h1>Dashboard</h1></div>
+  <a class="btn btn-warning" href="{{ url_for('admin.movie_new') }}"><i class="bi bi-plus-lg"></i> Add movie</a>
+</div>
+
+<div class="row row-cols-2 row-cols-md-3 row-cols-xxl-4 g-3 mb-4">
+  {% for label, value, tone, icon, link in [
+      ("Revenue this month", stats.revenue_month|money, "orange", "bi-graph-up-arrow", url_for('admin.payments')),
+      ("Revenue all time", stats.revenue_total|money, "green", "bi-cash-stack", url_for('admin.payments')),
+      ("Active rentals", stats.active_rentals, "blue", "bi-collection-play", url_for('admin.rentals', status='active')),
+      ("Overdue", stats.overdue, "red", "bi-alarm", url_for('admin.rentals', status='overdue')),
+      ("Unpaid late fees", stats.unpaid_fees|money, "yellow", "bi-exclamation-diamond", url_for('admin.rentals', status='unpaid')),
+      ("Customers", stats.customers, "violet", "bi-people", url_for('admin.users', role='customer')),
+      ("Titles in catalog", stats.movies, "blue", "bi-film", url_for('admin.movies')),
+      ("Copies in stock", stats.copies, "green", "bi-disc", url_for('admin.movies')),
+    ] %}
+    <div class="col"><a class="panel stat-card tone-{{ tone }} h-100" href="{{ link }}">
+      <div class="ico"><i class="bi {{ icon }}"></i></div>
+      <div class="label">{{ label }}</div><div class="value">{{ value }}</div>
+    </a></div>
+  {% endfor %}
+</div>
+
+<div class="row g-4">
+  <div class="col-xl-8"><div class="panel h-100">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h2 class="h6 mb-0">Revenue, last 6 months</h2>
+      <span class="small text-body-secondary">Rentals + late fees</span>
+    </div>
+    <div style="height:260px"><canvas id="revChart" aria-label="Monthly revenue bar chart" role="img"></canvas></div>
+    <details class="small mt-3"><summary class="text-body-secondary">Show data table</summary>
+      <table class="table table-sm mt-2"><thead><tr><th>Month</th><th class="text-end">Revenue</th></tr></thead>
+        <tbody>{% for r in revenue_chart %}<tr><td>{{ r.month }}</td><td class="text-end">{{ r.amount|money }}</td></tr>{% endfor %}</tbody></table>
+    </details>
+  </div></div>
+  <div class="col-xl-4"><div class="panel h-100">
+    <h2 class="h6 mb-3">Most rented</h2>
+    <ol class="rank-list">
+      {% for movie, cnt in top_movies %}
+      <li>
+        {% if movie.poster_url %}<img src="{{ movie.poster_url }}" alt="">{% endif %}
+        <a class="flex-grow-1 text-body text-decoration-none fw-semibold text-truncate" href="{{ url_for('main.movie_detail', movie_id=movie.id) }}">{{ movie.title }}</a>
+        <span class="small text-body-secondary text-nowrap">{{ cnt }} rental{{ 's' if cnt != 1 }}</span>
+      </li>
+      {% else %}<li class="text-body-secondary">No rentals yet.</li>{% endfor %}
+    </ol>
+  </div></div>
+</div>
+
+<div class="row g-4 mt-1 align-items-start">
+  <div class="col-xl-6"><div class="panel">
+    <h2 class="h6 mb-3"><i class="bi bi-alarm text-danger me-1"></i> Overdue rentals</h2>
+    {% for r in overdue %}
+      <div class="d-flex align-items-center gap-3 py-2 {{ 'border-top' if not loop.first }}">
+        <div class="flex-grow-1 min-w-0">
+          <div class="fw-semibold text-truncate">{{ r.movie.title }}</div>
+          <div class="small text-body-secondary"><a href="{{ url_for('admin.user_detail', user_id=r.user.id) }}">{{ r.user.full_name }}</a> · {{ r.days_late() }} day{{ 's' if r.days_late() != 1 }} late · {{ r.accrued_late_fee|money }}</div>
+        </div>
+        <form method="post" action="{{ url_for('admin.rental_return', rental_id=r.id) }}">{{ m.csrf() }}<button class="btn btn-sm btn-outline-warning">Check in</button></form>
+      </div>
+    {% else %}<div class="empty-state py-4"><i class="bi bi-emoji-smile"></i>Nothing overdue.</div>{% endfor %}
+  </div></div>
+  <div class="col-xl-6"><div class="panel">
+    <h2 class="h6 mb-3">Recent rentals</h2>
+    {% for r in recent %}
+      <div class="d-flex align-items-center gap-3 py-2 {{ 'border-top' if not loop.first }}">
+        <div class="flex-grow-1 min-w-0"><div class="fw-semibold text-truncate">{{ r.movie.title }}</div><div class="small text-body-secondary">{{ r.user.full_name }} · {{ r.rented_at|d }}</div></div>
+        <span class="badge text-bg-{{ r.status_badge }}">{{ r.status }}</span>
+      </div>
+    {% else %}<div class="empty-state py-4"><i class="bi bi-inbox"></i>No rentals yet.</div>{% endfor %}
+  </div></div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+  const data = {{ revenue_chart|tojson }};
+  const fmt = v => '$' + Number(v).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const label = m => new Date(m + '-01T00:00:00').toLocaleDateString(undefined, { month: 'short', year: '2-digit' });
+  Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const themed = () => ({
+    muted: css('--rb-muted'), text: css('--rb-text'),
+    grid: `rgba(${css('--rb-ink-rgb')}, .07)`, tipBg: css('--rb-surface-2'), tipBorder: css('--rb-border-strong'),
+  });
+  let t = themed();
+  const chart = new Chart(document.getElementById('revChart'), {
+    type: 'bar',
+    data: {
+      labels: data.map(d => label(d.month)),
+      datasets: [{
+        label: 'Revenue', data: data.map(d => d.amount),
+        backgroundColor: '#ea6a32', hoverBackgroundColor: '#f2763d',   // validated on both dark and light cards
+        borderRadius: { topLeft: 4, topRight: 4 }, borderSkipped: 'bottom',
+        maxBarThickness: 40, categoryPercentage: 0.7,
+      }]
+    },
+    options: {
+      maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: t.tipBg, borderColor: t.tipBorder, borderWidth: 1,
+          titleColor: t.text, bodyColor: t.text, padding: 10, cornerRadius: 10, displayColors: false,
+          callbacks: { label: c => fmt(c.parsed.y) }
+        }
+      },
+      scales: {
+        x: { grid: { display: false }, border: { display: false }, ticks: { color: t.muted } },
+        y: { beginAtZero: true, border: { display: false }, grid: { color: t.grid },
+             ticks: { color: t.muted, callback: v => '$' + v, maxTicksLimit: 5 } }
+      }
+    }
+  });
+  window.addEventListener('rb-theme-change', () => {
+    t = themed();
+    const o = chart.options;
+    o.scales.x.ticks.color = o.scales.y.ticks.color = t.muted;
+    o.scales.y.grid.color = t.grid;
+    Object.assign(o.plugins.tooltip, { backgroundColor: t.tipBg, borderColor: t.tipBorder, titleColor: t.text, bodyColor: t.text });
+    chart.update('none');
+  });
+</script>
+{% endblock %}

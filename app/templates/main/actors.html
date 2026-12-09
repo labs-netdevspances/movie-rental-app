@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}Actors{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><div class="eyebrow mb-1">People</div><h1>Actors</h1></div>
+  <form class="nav-search" role="search"><i class="bi bi-search"></i><input class="form-control" name="q" value="{{ q }}" placeholder="Search actors" aria-label="Search actors"></form>
+</div>
+<div class="row row-cols-2 row-cols-sm-3 row-cols-md-4 row-cols-lg-6 g-4">
+  {% for a in pagination.items %}
+  <div class="col">
+    <a class="cast-card d-block panel h-100 py-4" href="{{ url_for('main.actor_detail', actor_id=a.id) }}">
+      {{ m.person_avatar(a) }}
+      <div class="name">{{ a.name }}</div>
+      <div class="role">{{ a.credits|length }} movie{{ 's' if a.credits|length != 1 }}</div>
+    </a>
+  </div>
+  {% else %}<div class="empty-state w-100"><i class="bi bi-person-video2"></i>No actors found.</div>{% endfor %}
+</div>
+{{ m.pagination(pagination, 'main.actors') }}
+{% endblock %}

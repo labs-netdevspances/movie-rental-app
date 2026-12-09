@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block content %}
+<div class="admin-shell">
+  <aside class="admin-sidebar">
+    {% set ep = request.endpoint %}
+    {% set kind = (request.view_args or {}).get('kind') %}
+    <nav class="nav flex-column gap-1">
+      <div class="group">Overview</div>
+      <a class="nav-link {{ 'active' if ep == 'admin.dashboard' }}" href="{{ url_for('admin.dashboard') }}"><i class="bi bi-grid-1x2"></i> Dashboard</a>
+      <a class="nav-link {{ 'active' if ep.startswith('admin.rental') }}" href="{{ url_for('admin.rentals') }}"><i class="bi bi-arrow-left-right"></i> Rentals</a>
+      <a class="nav-link {{ 'active' if ep == 'admin.payments' }}" href="{{ url_for('admin.payments') }}"><i class="bi bi-cash-coin"></i> Payments</a>
+      <div class="group">Catalog</div>
+      <a class="nav-link {{ 'active' if ep.startswith('admin.movie') }}" href="{{ url_for('admin.movies') }}"><i class="bi bi-film"></i> Movies</a>
+      <a class="nav-link {{ 'active' if kind == 'actors' }}" href="{{ url_for('admin.people', kind='actors') }}"><i class="bi bi-person-video2"></i> Actors</a>
+      <a class="nav-link {{ 'active' if kind == 'directors' }}" href="{{ url_for('admin.people', kind='directors') }}"><i class="bi bi-camera-reels"></i> Directors</a>
+      <a class="nav-link {{ 'active' if ep == 'admin.genres' }}" href="{{ url_for('admin.genres') }}"><i class="bi bi-tags"></i> Genres</a>
+      <div class="group">Community</div>
+      <a class="nav-link {{ 'active' if ep.startswith('admin.user') }}" href="{{ url_for('admin.users') }}"><i class="bi bi-people"></i> Users</a>
+      <a class="nav-link {{ 'active' if ep == 'admin.reviews' }}" href="{{ url_for('admin.reviews') }}"><i class="bi bi-chat-square-text"></i> Reviews</a>
+      <div class="group">Export CSV</div>
+      <a class="nav-link" href="{{ url_for('admin.export', what='movies') }}"><i class="bi bi-download"></i> Movies</a>
+      <a class="nav-link" href="{{ url_for('admin.export', what='rentals') }}"><i class="bi bi-download"></i> Rentals</a>
+      <a class="nav-link" href="{{ url_for('admin.export', what='payments') }}"><i class="bi bi-download"></i> Payments</a>
+    </nav>
+  </aside>
+  <div class="admin-main min-w-0">{% block admin %}{% endblock %}</div>
+</div>
+{% endblock %}

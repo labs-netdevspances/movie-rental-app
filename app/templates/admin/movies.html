@@ -1,0 +1,44 @@
+{% extends "admin/layout.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}Manage movies{% endblock %}
+{% block admin %}
+<div class="page-head">
+  <h1>Movies</h1>
+  <a class="btn btn-warning" href="{{ url_for('admin.movie_new') }}"><i class="bi bi-plus-lg"></i> Add movie</a>
+</div>
+<form class="row g-2 mb-3">
+  <div class="col-sm-6"><input class="form-control" name="q" value="{{ q }}" placeholder="Search title or director"></div>
+  <div class="col-sm-3"><select class="form-select" name="status">
+    {% for s in ['all', 'active', 'archived'] %}<option value="{{ s }}" {{ 'selected' if status == s }}>{{ s|title }}</option>{% endfor %}
+  </select></div>
+  <div class="col-sm-3"><button class="btn btn-outline-light w-100">Filter</button></div>
+</form>
+<div class="table-responsive"><table class="table align-middle">
+  <thead><tr><th>Title</th><th>Year</th><th>Director</th><th>MPAA</th><th>IMDb</th><th>Rate</th><th>Copies (avail.)</th><th>Status</th><th></th></tr></thead>
+  <tbody>
+  {% for mv in pagination.items %}
+    <tr class="{{ 'opacity-50' if not mv.is_active }}">
+      <td><div class="d-flex align-items-center gap-3">
+        <div style="width:38px;flex:none">{{ m.poster(mv) }}</div>
+        <div class="min-w-0"><a class="fw-semibold text-body text-decoration-none" href="{{ url_for('main.movie_detail', movie_id=mv.id) }}">{{ mv.title }}</a><div class="small text-body-secondary">{{ mv.genre_names }}</div></div>
+      </div></td>
+      <td>{{ mv.release_year or "—" }}</td>
+      <td>{{ mv.director.name if mv.director else "—" }}</td>
+      <td class="text-nowrap">{{ mv.mpaa_rating or "—" }}</td>
+      <td>{{ mv.imdb_rating or "—" }}</td>
+      <td>{{ mv.daily_rate|money }}</td>
+      <td>{{ mv.total_copies }} ({{ mv.available_copies }})</td>
+      <td><span class="badge text-bg-{{ 'success' if mv.is_active else 'secondary' }}">{{ 'Active' if mv.is_active else 'Archived' }}</span></td>
+      <td class="text-end text-nowrap">
+        <a class="btn btn-sm btn-outline-light" href="{{ url_for('admin.movie_edit', movie_id=mv.id) }}">Edit</a>
+        <form class="d-inline" method="post" action="{{ url_for('admin.movie_toggle', movie_id=mv.id) }}">{{ m.csrf() }}<button class="btn btn-sm btn-outline-secondary">{{ 'Archive' if mv.is_active else 'Restore' }}</button></form>
+        {% if current_user.is_admin %}
+        <form class="d-inline" method="post" action="{{ url_for('admin.movie_delete', movie_id=mv.id) }}" onsubmit="return confirm('Permanently delete this movie?')">{{ m.csrf() }}<button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button></form>
+        {% endif %}
+      </td>
+    </tr>
+  {% else %}<tr><td colspan="9" class="text-body-secondary">No movies found.</td></tr>{% endfor %}
+  </tbody>
+</table></div>
+{{ m.pagination(pagination, 'admin.movies') }}
+{% endblock %}

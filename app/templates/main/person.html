@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}{{ person.name }}{% endblock %}
+{% block content %}
+<div class="d-flex gap-4 align-items-center mb-5 flex-wrap">
+  {{ m.person_avatar(person, "avatar-lg") }}
+  <div>
+    <div class="eyebrow mb-1">{{ kind }}</div>
+    <h1 class="display-6 fw-bold mb-2">{{ person.name }}</h1>
+    <div class="d-flex flex-wrap gap-2 mb-2">
+      {% if person.birth_date %}<span class="chip"><i class="bi bi-cake2"></i> {{ person.birth_date|d }}</span>{% endif %}
+      {% if person.nationality %}<span class="chip"><i class="bi bi-globe2"></i> {{ person.nationality }}</span>{% endif %}
+      <span class="chip"><i class="bi bi-film"></i> {{ (credits if credits is defined else movies)|length }} in catalog</span>
+    </div>
+    {% if person.bio %}<p class="col-lg-9 mb-0 text-soft">{{ person.bio }}</p>{% endif %}
+  </div>
+</div>
+<h2 class="h4 mb-3">Filmography</h2>
+<div class="row row-cols-2 row-cols-sm-3 row-cols-lg-6 g-4">
+  {% if credits is defined %}
+    {% for c in credits %}<div class="col">{{ m.movie_card(c.movie) }}{% if c.character_name %}<div class="small text-body-secondary mt-1 px-1">as {{ c.character_name }}</div>{% endif %}</div>
+    {% else %}<p class="text-body-secondary">No movies in the catalog.</p>{% endfor %}
+  {% else %}
+    {% for mv in movies %}<div class="col">{{ m.movie_card(mv) }}</div>{% else %}<p class="text-body-secondary">No movies in the catalog.</p>{% endfor %}
+  {% endif %}
+</div>
+{% endblock %}

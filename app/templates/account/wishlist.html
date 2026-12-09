@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}Wishlist{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="eyebrow mb-1">Saved for later</div><h1>My wishlist</h1></div>
+  {% if items %}<span class="chip"><i class="bi bi-heart-fill text-danger"></i> {{ items|length }} saved</span>{% endif %}</div>
+{% if items %}
+<div class="row row-cols-2 row-cols-sm-3 row-cols-lg-6 g-4">
+  {% for item in items %}
+  <div class="col">
+    {{ m.movie_card(item.movie) }}
+    <form method="post" action="{{ url_for('main.toggle_wishlist', movie_id=item.movie_id) }}" class="mt-2">{{ m.csrf() }}
+      <input type="hidden" name="next" value="{{ url_for('account.wishlist') }}">
+      <button class="btn btn-sm btn-outline-secondary w-100"><i class="bi bi-heartbreak"></i> Remove</button>
+    </form>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="panel empty-state"><i class="bi bi-heart"></i><p class="fs-5 fw-semibold text-body mb-1">Your wishlist is empty</p><p>Tap “Add to wishlist” on any movie to save it here.</p>
+  <a class="btn btn-warning" href="{{ url_for('main.catalog') }}">Browse movies</a></div>
+{% endif %}
+{% endblock %}

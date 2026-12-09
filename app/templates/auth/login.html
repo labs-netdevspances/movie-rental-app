@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}Log in{% endblock %}
+{% block full %}
+<div class="auth-wrap">
+  {% include "auth/_art.html" %}
+  <div class="auth-form"><div class="inner">
+    <h1 class="h2 mb-1">Welcome back</h1>
+    <p class="text-body-secondary mb-4">Log in to rent and manage your movies.</p>
+    <form method="post" novalidate>
+      {{ form.hidden_tag() }}
+      {{ m.field(form.email) }}{{ m.field(form.password) }}{{ m.field(form.remember) }}
+      {{ form.submit(class_="btn btn-warning btn-lg w-100") }}
+    </form>
+    <p class="mt-4 mb-0 text-center text-body-secondary">New to ReelBox? <a href="{{ url_for('auth.register') }}">Create an account</a></p>
+  </div></div>
+</div>
+{% endblock %}

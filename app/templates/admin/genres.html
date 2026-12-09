@@ -1,0 +1,20 @@
+{% extends "admin/layout.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}Genres{% endblock %}
+{% block admin %}
+<div class="page-head"><h1>Genres</h1></div>
+<form method="post" class="d-flex gap-2 mb-4 col-lg-6">{{ form.hidden_tag() }}{{ form.name(class_="form-control", placeholder="New genre name") }}<button class="btn btn-warning text-nowrap">Add genre</button></form>
+<table class="table align-middle col-lg-8">
+  <thead><tr><th>Name</th><th>Movies</th><th></th></tr></thead>
+  <tbody>
+  {% for g, cnt in rows %}
+    <tr>
+      <td><form method="post" action="{{ url_for('admin.genre_edit', genre_id=g.id) }}" class="d-flex gap-2">{{ m.csrf() }}
+        <input class="form-control form-control-sm" name="name" value="{{ g.name }}" maxlength="50"><button class="btn btn-sm btn-outline-light">Rename</button></form></td>
+      <td><a href="{{ url_for('main.catalog', genre=g.id) }}">{{ cnt }}</a></td>
+      <td class="text-end"><form method="post" action="{{ url_for('admin.genre_delete', genre_id=g.id) }}" onsubmit="return confirm('Delete genre {{ g.name|e }}? Movies keep their other genres.')">{{ m.csrf() }}<button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button></form></td>
+    </tr>
+  {% else %}<tr><td colspan="3" class="text-body-secondary">No genres yet.</td></tr>{% endfor %}
+  </tbody>
+</table>
+{% endblock %}

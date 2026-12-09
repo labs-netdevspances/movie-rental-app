@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}Home{% endblock %}
+{% block full %}
+{% if spotlight %}
+<section class="backdrop" style="--bg: url('{{ spotlight.poster_url or '' }}')">
+  <div class="container hero">
+    <div class="row align-items-center g-5">
+      <div class="col-lg-7">
+        <div class="eyebrow mb-3"><i class="bi bi-stars"></i> Featured tonight</div>
+        <h1 class="hero-title mb-3">{{ spotlight.title }}</h1>
+        <div class="meta-row mb-3">
+          {% if spotlight.imdb_rating %}<span class="chip chip-imdb">IMDb {{ spotlight.imdb_rating }}</span>{% endif %}
+          <span>{{ spotlight.release_year }}</span>
+          {% if spotlight.runtime_minutes %}<span class="sep"></span><span>{{ spotlight.runtime_minutes // 60 }}h {{ spotlight.runtime_minutes % 60 }}m</span>{% endif %}
+          {% if spotlight.mpaa_rating %}<span class="sep"></span><span class="chip chip-outline">{{ spotlight.mpaa_rating }}</span>{% endif %}
+          <span class="sep"></span><span>{{ spotlight.genre_names }}</span>
+        </div>
+        {% if spotlight.tagline %}<p class="fs-5 fst-italic text-body-secondary mb-2">“{{ spotlight.tagline }}”</p>{% endif %}
+        <p class="fs-6 col-xl-10 mb-4 text-soft">{{ spotlight.description }}</p>
+        <div class="d-flex flex-wrap gap-2 mb-5">
+          <a class="btn btn-warning btn-lg" href="{{ url_for('rentals.checkout', movie_id=spotlight.id) }}"><i class="bi bi-play-fill"></i> Rent from {{ spotlight.daily_rate|money }}/day</a>
+          <a class="btn btn-outline-light btn-lg" href="{{ url_for('main.movie_detail', movie_id=spotlight.id) }}"><i class="bi bi-info-circle"></i> More info</a>
+        </div>
+        <form class="nav-search hero-search" action="{{ url_for('main.catalog') }}" role="search">
+          <i class="bi bi-search"></i>
+          <input class="form-control" name="q" placeholder="Find a movie, actor or director…" aria-label="Search the catalog">
+        </form>
+      </div>
+      <div class="col-lg-5 d-none d-lg-flex justify-content-center">
+        <a href="{{ url_for('main.movie_detail', movie_id=spotlight.id) }}">{{ m.poster(spotlight, "hero-poster") }}</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<div class="container pb-4">
+  <div class="chip-row mb-2 mt-2">
+    <a class="chip active" href="{{ url_for('main.catalog') }}"><i class="bi bi-grid"></i> All movies</a>
+    {% for g in genres %}<a class="chip" href="{{ url_for('main.catalog', genre=g.id) }}">{{ g.name }}</a>{% endfor %}
+  </div>
+
+  {{ m.row("Top rated", top_rated, url_for('main.catalog', sort='score')) }}
+  {{ m.row("Trending now", popular, url_for('main.catalog', sort='popular')) }}
+  {{ m.row("New releases", new_releases, url_for('main.catalog', sort='newest')) }}
+
+  <section class="panel mt-5 p-4 p-lg-5">
+    <div class="row g-4 align-items-center">
+      <div class="col-lg-4">
+        <div class="eyebrow mb-2">How it works</div>
+        <h2 class="h3 mb-2">Movie night in three steps</h2>
+        <p class="text-body-secondary mb-0">No subscription. Pay only for what you watch.</p>
+      </div>
+      <div class="col-lg-8">
+        <div class="steps">
+          <div class="step"><span class="step-icon"><i class="bi bi-search-heart"></i></span><div><div class="fw-bold">Pick a movie</div><div class="small text-body-secondary">Browse by genre, actor or rating.</div></div></div>
+          <div class="step"><span class="step-icon"><i class="bi bi-calendar2-check"></i></span><div><div class="fw-bold">Rent 1–{{ config.RENTAL_MAX_DAYS }} days</div><div class="small text-body-secondary">Pay per day, upfront. No subscription.</div></div></div>
+          <div class="step"><span class="step-icon"><i class="bi bi-arrow-return-left"></i></span><div><div class="fw-bold">Return anytime</div><div class="small text-body-secondary">One click from My rentals.</div></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}

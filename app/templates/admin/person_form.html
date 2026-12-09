@@ -1,0 +1,13 @@
+{% extends "admin/layout.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}{{ label }}{% endblock %}
+{% block admin %}
+<div class="page-head"><h1>{{ ('Edit ' ~ person.name) if person else ('Add ' ~ label|lower) }}</h1></div>
+<form method="post" novalidate class="panel p-4 col-lg-8">
+  {{ form.hidden_tag() }}
+  {{ m.field(form.name) }}
+  <div class="row">{{ m.field(form.birth_date, "col-md-6") }}{{ m.field(form.nationality, "col-md-6") }}</div>
+  {{ m.field(form.photo_url) }}{{ m.field(form.bio) }}
+  <div>{{ form.submit(class_="btn btn-warning") }} <a class="btn btn-link" href="{{ url_for('admin.people', kind=kind) }}">Cancel</a></div>
+</form>
+{% endblock %}

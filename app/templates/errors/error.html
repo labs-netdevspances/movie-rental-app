@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Error {{ code }}{% endblock %}
+{% block content %}
+<div class="empty-state py-5">
+  <div class="display-1 fw-bold text-gradient mb-2">{{ code }}</div>
+  <p class="fs-4 fw-semibold text-body mb-1">
+    {% if code == 404 %}This page left the theater.{% elif code == 403 %}Staff only beyond this point.{% else %}Something went wrong on our side.{% endif %}
+  </p>
+  <p class="mb-4">{% if code == 404 %}We couldn't find what you were looking for.{% elif code == 403 %}You don't have permission to view this page.{% else %}Please try again in a moment.{% endif %}</p>
+  <a href="{{ url_for('main.index') }}" class="btn btn-warning">Back to home</a>
+</div>
+{% endblock %}

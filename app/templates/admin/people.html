@@ -1,0 +1,27 @@
+{% extends "admin/layout.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}{{ label }}s{% endblock %}
+{% block admin %}
+<div class="page-head">
+  <h1>{{ label }}s</h1>
+  <a class="btn btn-warning" href="{{ url_for('admin.person_form', kind=kind) }}"><i class="bi bi-plus-lg"></i> Add {{ label|lower }}</a>
+</div>
+<form class="d-flex gap-2 mb-3"><input class="form-control" name="q" value="{{ q }}" placeholder="Search by name"><button class="btn btn-outline-light">Search</button></form>
+<table class="table align-middle">
+  <thead><tr><th>Name</th><th>Born</th><th>Nationality</th><th>Movies</th><th></th></tr></thead>
+  <tbody>
+  {% for p in pagination.items %}
+    {% set count = p.credits|length if kind == 'actors' else p.movies.count() %}
+    <tr>
+      <td><a href="{{ url_for('main.actor_detail', actor_id=p.id) if kind == 'actors' else url_for('main.director_detail', director_id=p.id) }}">{{ p.name }}</a></td>
+      <td>{{ p.birth_date|d }}</td><td>{{ p.nationality or "—" }}</td><td>{{ count }}</td>
+      <td class="text-end text-nowrap">
+        <a class="btn btn-sm btn-outline-light" href="{{ url_for('admin.person_form', kind=kind, person_id=p.id) }}">Edit</a>
+        <form class="d-inline" method="post" action="{{ url_for('admin.person_delete', kind=kind, person_id=p.id) }}" onsubmit="return confirm('Delete {{ p.name|e }}?')">{{ m.csrf() }}<button class="btn btn-sm btn-outline-danger" {{ 'disabled' if count }}><i class="bi bi-trash"></i></button></form>
+      </td>
+    </tr>
+  {% else %}<tr><td colspan="5" class="text-body-secondary">None found.</td></tr>{% endfor %}
+  </tbody>
+</table>
+{{ m.pagination(pagination, 'admin.people') }}
+{% endblock %}

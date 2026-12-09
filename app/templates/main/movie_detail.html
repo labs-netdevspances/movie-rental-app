@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}{{ movie.title }}{% endblock %}
+{% block full %}
+<section class="backdrop" style="--bg: url('{{ movie.poster_url or '' }}')">
+  <div class="container detail-hero">
+    <nav class="small mb-4"><a class="text-body-secondary text-decoration-none" href="{{ url_for('main.catalog') }}"><i class="bi bi-arrow-left"></i> Back to movies</a></nav>
+    <div class="row g-4 g-lg-5">
+      <div class="col-6 col-md-4 col-lg-3 mx-auto mx-md-0">{{ m.poster(movie, "detail-poster") }}</div>
+
+      <div class="col-md-8 col-lg-6">
+        {% if not movie.is_active %}<span class="badge text-bg-danger mb-2">Archived</span>{% endif %}
+        <h1 class="detail-title mb-2">{{ movie.title }}</h1>
+        {% if movie.tagline %}<p class="fs-5 fst-italic text-body-secondary mb-3">“{{ movie.tagline }}”</p>{% endif %}
+        <div class="meta-row mb-4">
+          {% if movie.release_year %}<span>{{ movie.release_year }}</span>{% endif %}
+          {% if movie.runtime_minutes %}<span class="sep"></span><span>{{ movie.runtime_minutes // 60 }}h {{ movie.runtime_minutes % 60 }}m</span>{% endif %}
+          {% if movie.mpaa_rating %}<span class="sep"></span><span class="chip chip-outline">{{ movie.mpaa_rating }}</span>{% endif %}
+          {% if movie.language %}<span class="sep"></span><span>{{ movie.language }}</span>{% endif %}
+        </div>
+
+        <div class="d-flex flex-wrap gap-4 mb-4">
+          {% if movie.imdb_rating %}
+          <div class="rating-block"><span class="chip chip-imdb">IMDb</span><div><div class="big">{{ movie.imdb_rating }}<span class="fs-6 text-body-secondary fw-semibold">/10</span></div></div></div>
+          {% endif %}
+          <div class="rating-block">
+            <div><div class="lbl">Customer rating</div><div>{{ m.stars(movie.average_rating) }} {% if movie.review_count %}<span class="small text-body-secondary ms-1">{{ movie.average_rating }} · {{ movie.review_count }} review{{ 's' if movie.review_count != 1 }}</span>{% endif %}</div></div>
+          </div>
+        </div>
+
+        <p class="fs-6 mb-4 text-soft" style="line-height:1.7">{{ movie.description or "No description yet." }}</p>
+
+        <div class="d-flex flex-wrap gap-2 mb-4">
+          {% for g in movie.genres|sort(attribute='name') %}<a class="chip" href="{{ url_for('main.catalog', genre=g.id) }}">{{ g.name }}</a>{% endfor %}
+        </div>
+
+        <div class="fact-grid">
+          <div class="fact"><div class="k">Director</div><div class="v">{% if movie.director %}<a href="{{ url_for('main.director_detail', director_id=movie.director.id) }}">{{ movie.director.name }}</a>{% else %}—{% endif %}</div></div>
+          <div class="fact"><div class="k">Released</div><div class="v">{{ movie.release_date|d if movie.release_date else (movie.release_year or "—") }}</div></div>
+          <div class="fact"><div class="k">Country</div><div class="v">{{ movie.country or "—" }}</div></div>
+        </div>
+      </div>
+
+      <div class="col-lg-3">
+        <div class="glass rent-card">
+          <div class="d-flex align-items-baseline gap-1"><span class="price-tag">{{ movie.daily_rate|money }}</span><span class="text-body-secondary">/ day</span></div>
+          <div class="d-flex justify-content-between small mt-2 mb-1">
+            <span class="{{ 'text-success' if movie.available_copies else 'text-body-secondary' }} fw-semibold">
+              {% if movie.available_copies %}<i class="bi bi-check-circle-fill"></i> In stock{% else %}<i class="bi bi-clock"></i> All rented out{% endif %}
+            </span>
+            <span class="text-body-secondary">{{ movie.available_copies }}/{{ movie.total_copies }} copies</span>
+          </div>
+          <div class="stock-bar mb-4"><span style="width: {{ (100 * movie.available_copies / movie.total_copies)|round if movie.total_copies else 0 }}%"></span></div>
+
+          {% if my_rental %}
+            <div class="alert alert-info small py-2 mb-3"><i class="bi bi-collection-play"></i> You're renting this. Due {{ my_rental.due_at|d }}.</div>
+            <a class="btn btn-outline-light w-100" href="{{ url_for('rentals.my_rentals') }}">Go to my rentals</a>
+          {% elif movie.is_available %}
+            <form action="{{ url_for('rentals.checkout', movie_id=movie.id) }}" method="get">
+              <label class="form-label" for="days">Rental period</label>
+              <select class="form-select mb-3" name="days" id="days">
+                {% for d in range(1, config.RENTAL_MAX_DAYS + 1) %}<option value="{{ d }}" {{ 'selected' if d == config.RENTAL_DEFAULT_DAYS }}>{{ d }} day{{ 's' if d > 1 }} · {{ (movie.daily_rate * d)|money }}</option>{% endfor %}
+              </select>
+              <button class="btn btn-warning btn-lg w-100"><i class="bi bi-play-fill"></i> Rent now</button>
+            </form>
+          {% else %}
+            <button class="btn btn-warning btn-lg w-100" disabled>Currently unavailable</button>
+          {% endif %}
+
+          {% if current_user.is_authenticated %}
+          <form method="post" action="{{ url_for('main.toggle_wishlist', movie_id=movie.id) }}" class="mt-2">{{ m.csrf() }}
+            {% if current_user.has_in_wishlist(movie.id) %}
+              <button class="btn btn-outline-warning w-100"><i class="bi bi-heart-fill"></i> Saved to wishlist</button>
+            {% else %}
+              <button class="btn btn-outline-light w-100"><i class="bi bi-heart"></i> Add to wishlist</button>
+            {% endif %}
+          </form>
+          {% else %}
+            <p class="small text-body-secondary text-center mt-3 mb-0"><a href="{{ url_for('auth.login', next=request.path) }}">Log in</a> to rent or save this movie.</p>
+          {% endif %}
+          {% if current_user.is_authenticated and current_user.is_staff %}
+            <a class="btn btn-sm btn-link w-100 mt-2 text-body-secondary" href="{{ url_for('admin.movie_edit', movie_id=movie.id) }}"><i class="bi bi-pencil"></i> Edit in admin</a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="container pb-5">
+  {% if movie.cast %}
+  <div class="section-title mt-2"><h2>Cast</h2></div>
+  <div class="scroller" data-scroller>
+    <div class="scroller-track cast-track">
+      {% for c in movie.cast %}
+      <a class="cast-card" href="{{ url_for('main.actor_detail', actor_id=c.actor.id) }}">
+        {{ m.person_avatar(c.actor) }}
+        <div class="name">{{ c.actor.name }}</div>
+        {% if c.character_name %}<div class="role">{{ c.character_name }}</div>{% endif %}
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="section-title" id="reviews"><h2>Reviews</h2></div>
+  <section class="row g-4">
+    <div class="col-lg-4">
+      <div class="panel text-center">
+        <div class="display-5 fw-bold">{{ movie.average_rating or "–" }}</div>
+        <div class="fs-5">{{ m.stars(movie.average_rating) }}</div>
+        <div class="small text-body-secondary mt-1">{{ reviews|length }} review{{ 's' if reviews|length != 1 }}</div>
+      </div>
+      {% if current_user.is_authenticated and has_rented %}
+      <form method="post" action="{{ url_for('main.review', movie_id=movie.id) }}" class="panel mt-3">
+        {{ review_form.hidden_tag() }}
+        <div class="fw-bold mb-2">{{ 'Update your review' if my_review else 'Write a review' }}</div>
+        {{ review_form.rating(class_="form-select mb-2") }}
+        {{ review_form.comment(class_="form-control mb-2", rows=3, placeholder="What did you think?") }}
+        <button class="btn btn-warning w-100">{{ 'Update' if my_review else 'Post review' }}</button>
+      </form>
+      {% elif current_user.is_authenticated %}
+        <p class="small text-body-secondary mt-3">Rent this movie to leave a review.</p>
+      {% endif %}
+    </div>
+    <div class="col-lg-8">
+      <div class="panel">
+        {% for r in reviews %}
+        <div class="review">
+          <span class="avatar avatar-sm">{{ r.user.first_name[0] }}{{ r.user.last_name[0] }}</span>
+          <div class="flex-grow-1">
+            <div class="d-flex justify-content-between align-items-start gap-2">
+              <div><strong>{{ r.user.first_name }} {{ r.user.last_name[0] }}.</strong> <span class="small text-body-secondary ms-1">{{ r.created_at|d }}</span><div>{{ m.stars(r.rating) }}</div></div>
+              {% if current_user.is_authenticated and (r.user_id == current_user.id or current_user.is_staff) %}
+              <form method="post" action="{{ url_for('main.delete_review', review_id=r.id) }}">{{ m.csrf() }}<button class="btn btn-sm btn-link text-danger p-0" aria-label="Delete review"><i class="bi bi-trash"></i></button></form>
+              {% endif %}
+            </div>
+            {% if r.comment %}<p class="mb-0 mt-2 text-soft">{{ r.comment }}</p>{% endif %}
+          </div>
+        </div>
+        {% else %}
+        <div class="empty-state py-4"><i class="bi bi-chat-square-heart"></i>No reviews yet. Be the first after you watch it.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+
+  {{ m.row("You might also like", related) }}
+</div>
+{% endblock %}

@@ -1,0 +1,5 @@
+<ul class="nav nav-pills mb-4">
+  <li class="nav-item"><a class="nav-link {{ 'active' if request.endpoint == 'account.profile' }}" href="{{ url_for('account.profile') }}"><i class="bi bi-person"></i> Profile</a></li>
+  <li class="nav-item"><a class="nav-link {{ 'active' if request.endpoint == 'account.payments' }}" href="{{ url_for('account.payments') }}"><i class="bi bi-receipt"></i> Payments</a></li>
+  <li class="nav-item"><a class="nav-link {{ 'active' if request.endpoint == 'account.change_password' }}" href="{{ url_for('account.change_password') }}"><i class="bi bi-shield-lock"></i> Password</a></li>
+</ul>

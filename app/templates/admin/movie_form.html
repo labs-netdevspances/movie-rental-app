@@ -1,0 +1,28 @@
+{% extends "admin/layout.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}{{ 'Edit' if movie else 'New' }} movie{% endblock %}
+{% block admin %}
+<div class="page-head"><h1>{{ 'Edit “' ~ movie.title ~ '”' if movie else 'Add a movie' }}</h1></div>
+<form method="post" novalidate class="panel p-4">
+  {{ form.hidden_tag() }}
+  <div class="row">
+    {{ m.field(form.title, "col-md-8") }}{{ m.field(form.mpaa_rating, "col-md-4") }}
+    {{ m.field(form.release_year, "col-md-3") }}{{ m.field(form.release_date, "col-md-3") }}
+    {{ m.field(form.runtime_minutes, "col-md-3") }}{{ m.field(form.imdb_rating, "col-md-3") }}
+    {{ m.field(form.director_id, "col-md-6") }}{{ m.field(form.new_director, "col-md-6") }}
+    {{ m.field(form.tagline, "col-12") }}
+    {{ m.field(form.description, "col-12") }}
+    {{ m.field(form.cast_text, "col-12") }}
+    {{ m.field(form.language, "col-md-4") }}{{ m.field(form.country, "col-md-4") }}{{ m.field(form.poster_url, "col-md-4") }}
+    {{ m.field(form.daily_rate, "col-md-4") }}{{ m.field(form.total_copies, "col-md-4") }}
+    <div class="col-md-4 pt-md-4">{{ m.field(form.is_active) }}</div>
+  </div>
+  <div class="mb-3 form-check-list">
+    <label class="form-label">Genres</label>
+    {{ form.genres() }}
+    <small class="text-body-secondary">Missing a genre? <a href="{{ url_for('admin.genres') }}">Add it here</a>.</small>
+  </div>
+  <p class="small text-body-secondary">New actor names in the cast list are added to the database automatically.</p>
+  <div>{{ form.submit(class_="btn btn-warning") }} <a class="btn btn-link" href="{{ url_for('admin.movies') }}">Cancel</a></div>
+</form>
+{% endblock %}

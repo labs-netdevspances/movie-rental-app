@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}My rentals{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><div class="eyebrow mb-1">Your library</div><h1>My rentals</h1></div>
+  <span class="chip"><i class="bi bi-collection-play"></i> {{ active|length }} of {{ config.MAX_ACTIVE_RENTALS }} rental slots used</span>
+</div>
+
+{% if balance > 0 %}
+<div class="alert alert-warning d-flex align-items-center gap-3 mb-4"><i class="bi bi-exclamation-triangle-fill fs-4"></i>
+  <div>You have <strong>{{ balance|money }}</strong> in unpaid late fees. Settle them below to keep renting.</div></div>
+{% endif %}
+
+<h2 class="h5 mb-3">Watching now</h2>
+{% if active %}
+<div class="row g-3 mb-5">
+  {% for r in active %}
+  {% set total_s = (r.due_at - r.rented_at).total_seconds() %}
+  {% set used_s = (now - r.rented_at).total_seconds() %}
+  {% set pct = [100, (100 * used_s / total_s)|round|int]|min if total_s else 100 %}
+  {% set left = r.due_at - now %}
+  <div class="col-md-6 col-xl-4">
+    <div class="panel rental-card h-100">
+      <a class="thumb" href="{{ url_for('main.movie_detail', movie_id=r.movie.id) }}">{{ m.poster(r.movie) }}</a>
+      <div class="flex-grow-1 d-flex flex-column min-w-0">
+        <div class="d-flex justify-content-between gap-2">
+          <a class="fw-bold text-body text-decoration-none text-truncate" href="{{ url_for('main.movie_detail', movie_id=r.movie.id) }}">{{ r.movie.title }}</a>
+          <span class="badge text-bg-{{ r.status_badge }}">{{ r.status }}</span>
+        </div>
+        <div class="small text-body-secondary mb-2">Rented {{ r.rented_at|d }}</div>
+        <div class="progress progress-thin {{ 'danger' if r.is_overdue }} mb-1" role="progressbar" aria-valuenow="{{ pct }}" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar" style="width: {{ pct }}%"></div></div>
+        <div class="small mb-3 {{ 'text-danger fw-semibold' if r.is_overdue }}">
+          {% if r.is_overdue %}{{ r.days_late() }} day{{ 's' if r.days_late() != 1 }} overdue · {{ r.accrued_late_fee|money }} late fee so far
+          {% elif left.days >= 3 %}Due in {{ left.days }} days · {{ r.due_at|d }}
+          {% elif left.days >= 1 %}Due in {{ left.days }}d {{ left.seconds // 3600 }}h · {{ r.due_at|d }}
+          {% else %}Due in {{ left.seconds // 3600 }}h {{ (left.seconds % 3600) // 60 }}m · {{ r.due_at|dt }}{% endif %}
+        </div>
+        <form class="mt-auto" method="post" action="{{ url_for('rentals.return_movie', rental_id=r.id) }}" onsubmit="return confirm('Return {{ r.movie.title|e }} now?')">{{ m.csrf() }}
+          <button class="btn btn-sm btn-outline-warning w-100"><i class="bi bi-arrow-return-left"></i> Return movie</button>
+        </form>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="panel empty-state mb-5"><i class="bi bi-film"></i><p class="fs-5 fw-semibold text-body mb-1">Nothing rented right now</p><p>Find something great to watch tonight.</p>
+  <a class="btn btn-warning" href="{{ url_for('main.catalog') }}">Browse movies</a></div>
+{% endif %}
+
+<h2 class="h5 mb-3">History</h2>
+{% if history %}
+<div class="table-card"><div class="table-responsive"><table class="table align-middle">
+  <thead><tr><th>Movie</th><th>Rented</th><th>Returned</th><th>Days</th><th>Rental</th><th>Late fee</th><th>Status</th><th></th></tr></thead>
+  <tbody>
+  {% for r in history %}
+    <tr>
+      <td><a class="fw-semibold text-body text-decoration-none" href="{{ url_for('main.movie_detail', movie_id=r.movie.id) }}">{{ r.movie.title }}</a></td>
+      <td>{{ r.rented_at|d }}</td><td>{{ r.returned_at|d }}</td><td>{{ r.rental_days }}</td>
+      <td>{{ r.rental_fee|money }}</td><td>{{ r.late_fee|money if r.late_fee else "—" }}</td>
+      <td><span class="badge text-bg-{{ r.status_badge }}">{{ r.status }}</span></td>
+      <td class="text-end text-nowrap">
+        {% if r.fee_outstanding %}<a class="btn btn-sm btn-warning" href="{{ url_for('rentals.pay_fee', rental_id=r.id) }}">Pay {{ r.late_fee|money }}</a>
+        {% else %}<a class="btn btn-sm btn-outline-light" href="{{ url_for('main.movie_detail', movie_id=r.movie.id) }}#reviews"><i class="bi bi-star"></i> Review</a>{% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div></div>
+{% else %}<p class="text-body-secondary">No past rentals yet.</p>{% endif %}
+{% endblock %}
