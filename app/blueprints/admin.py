@@ -99,11 +99,13 @@ def _movie_form(movie=None):
 def _save_movie(form, movie):
     for field in ("title", "release_year", "release_date", "tagline", "description", "runtime_minutes",
                   "mpaa_rating", "imdb_rating", "language", "country", "poster_url", "daily_rate",
-                  "total_copies", "is_active"):
+                  "total_copies", "is_active", "is_featured"):
         value = getattr(form, field).data
         if isinstance(value, str):
             value = value.strip() or None
         setattr(movie, field, value)
+    if movie.is_featured:  # only one movie is featured at a time
+        Movie.query.filter(Movie.is_featured.is_(True), Movie.id != movie.id).update({"is_featured": False})
     if movie.release_date and not movie.release_year:
         movie.release_year = movie.release_date.year
 

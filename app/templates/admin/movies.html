@@ -20,7 +20,7 @@
     <tr class="{{ 'opacity-50' if not mv.is_active }}">
       <td><div class="d-flex align-items-center gap-3">
         <div style="width:38px;flex:none">{{ m.poster(mv) }}</div>
-        <div class="min-w-0"><a class="fw-semibold text-body text-decoration-none" href="{{ url_for('main.movie_detail', movie_id=mv.id) }}">{{ mv.title }}</a><div class="small text-body-secondary">{{ mv.genre_names }}</div></div>
+        <div class="min-w-0"><a class="fw-semibold text-body text-decoration-none" href="{{ url_for('main.movie_detail', movie_id=mv.id) }}">{{ mv.title }}</a>{% if mv.is_featured %} <span class="badge text-bg-warning ms-1"><i class="bi bi-stars"></i> Featured</span>{% endif %}<div class="small text-body-secondary">{{ mv.genre_names }}</div></div>
       </div></td>
       <td>{{ mv.release_year or "—" }}</td>
       <td>{{ mv.director.name if mv.director else "—" }}</td>

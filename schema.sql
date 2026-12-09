@@ -84,6 +84,7 @@ CREATE TABLE IF NOT EXISTS `movies` (
   `daily_rate` decimal(8,2) NOT NULL,
   `total_copies` int NOT NULL,
   `is_active` tinyint(1) NOT NULL,
+  `is_featured` tinyint(1) NOT NULL DEFAULT '0',
   `created_at` datetime NOT NULL,
   PRIMARY KEY (`id`),
   KEY `ix_movies_director_id` (`director_id`),

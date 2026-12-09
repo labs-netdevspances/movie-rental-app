@@ -105,6 +105,7 @@ SAMPLE_MOVIES = [
 ]
 
 
+FEATURED_TITLE = "Forrest Gump"   # home-page spotlight for a freshly seeded catalog
 POSTER_DIR = Path(__file__).parent / "static" / "posters"
 
 
@@ -202,6 +203,10 @@ def seed_catalog():
     genres, directors, actors = {}, {}, {}
     with db.session.no_autoflush:
         _seed_movies(genres, directors, actors)
+    if not Movie.query.filter_by(is_featured=True).first():
+        featured = Movie.query.filter_by(title=FEATURED_TITLE).first()
+        if featured:
+            featured.is_featured = True
     db.session.commit()
 
 

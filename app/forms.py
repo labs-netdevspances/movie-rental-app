@@ -92,6 +92,7 @@ class MovieForm(FlaskForm):
     daily_rate = DecimalField("Daily rate ($)", places=2, validators=[DataRequired(), NumberRange(min=0)])
     total_copies = IntegerField("Total copies", validators=[DataRequired(), NumberRange(min=0, max=10000)])
     is_active = BooleanField("Active (visible in catalog)", default=True)
+    is_featured = BooleanField("Feature on home page")
     genres = MultiCheckboxField("Genres", coerce=int)
     submit = SubmitField("Save movie")
 

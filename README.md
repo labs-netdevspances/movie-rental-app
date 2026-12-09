@@ -133,4 +133,6 @@ tests/test_app.py   17 end-to-end tests
 ## Notes
 - **Payments are simulated.** No card data is collected. To take real payments, replace `rent_movie()` and `pay_late_fee()` in `app/services.py` with a payment provider such as Stripe Checkout.
 - Posters for the 22 sample movies are stored in `app/static/posters/` (small images from each film's Wikipedia article, for demo use only). For other movies, enter a full `https://` URL or a `/static/...` path in **Poster image URL**. A movie with no poster gets a coloured placeholder.
+- **Upgrading a database created before the "featured movie" option:** run
+  `ALTER TABLE movies ADD COLUMN is_featured TINYINT(1) NOT NULL DEFAULT 0;` then `flask seed --no-demo-data` (features Forrest Gump), or tick **Feature on home page** on any movie in the admin.
 - Database migrations: the app creates its tables with `db.create_all()`. If you'll be changing the schema on a live database, add Flask-Migrate (Alembic).

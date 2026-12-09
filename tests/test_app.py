@@ -88,6 +88,24 @@ def test_admin_edit_keeps_static_poster(client):
     assert b"full http(s)://" in r.data
 
 
+def test_featured_movie_on_home(client):
+    html = client.get("/").get_data(as_text=True)
+    hero = html[html.index('class="hero-title'):][:200]
+    assert "Forrest Gump" in hero
+
+
+def test_admin_feature_switches_spotlight(client):
+    login(client, "admin@example.com", "Admin123!")
+    m = movie("Parasite")
+    client.post(f"/admin/movies/{m.id}/edit", data=dict(
+        title=m.title, release_year=m.release_year, mpaa_rating=m.mpaa_rating, daily_rate=str(m.daily_rate),
+        total_copies=m.total_copies, is_active="y", is_featured="y", director_id=m.director_id,
+        poster_url=m.poster_url), follow_redirects=True)
+    assert [x.title for x in Movie.query.filter_by(is_featured=True)] == ["Parasite"]  # only one featured
+    html = client.get("/").get_data(as_text=True)
+    assert "Parasite" in html[html.index('class="hero-title'):][:200]
+
+
 def test_404(client):
     assert client.get("/movies/99999").status_code == 404
 

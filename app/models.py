@@ -175,6 +175,7 @@ class Movie(db.Model):
     daily_rate = db.Column(db.Numeric(8, 2), nullable=False, default=Decimal("2.99"))
     total_copies = db.Column(db.Integer, nullable=False, default=1)
     is_active = db.Column(db.Boolean, nullable=False, default=True)
+    is_featured = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())  # home-page spotlight
     created_at = db.Column(db.DateTime, nullable=False, default=utcnow)
 
     director = db.relationship("Director", back_populates="movies")

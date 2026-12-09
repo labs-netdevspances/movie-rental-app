@@ -33,7 +33,8 @@ def index():
                .order_by(rc.c.cnt.desc()).limit(12).all())
     top_rated = (base.filter(Movie.imdb_rating.is_not(None))
                  .order_by(Movie.imdb_rating.desc(), Movie.title).limit(12).all())
-    spotlight = next((m for m in top_rated if m.poster_url and m.is_available), top_rated[0] if top_rated else None)
+    spotlight = (base.filter(Movie.is_featured.is_(True)).first()            # chosen in the admin
+                 or next((m for m in top_rated if m.poster_url and m.is_available), top_rated[0] if top_rated else None))
     genres = Genre.query.order_by(Genre.name).all()
     return render_template("main/index.html", new_releases=new_releases, popular=popular, genres=genres,
                            top_rated=top_rated, spotlight=spotlight)
