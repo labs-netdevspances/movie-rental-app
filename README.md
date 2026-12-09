@@ -1,5 +1,7 @@
 # ReelBox — Movie Rental Web App
 
+[![Tests](https://github.com/labs-netdevspances/movie-rental-app/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/labs-netdevspances/movie-rental-app/actions/workflows/tests.yml)
+
 A full movie-rental web application built with **Python / Flask** and **MySQL**.
 
 ## Features
@@ -94,6 +96,10 @@ GRANT ALL PRIVILEGES ON movie_rental.* TO 'movie_user'@'localhost';
 | `MAX_ACTIVE_RENTALS` | 5 | Most movies one customer can rent at once |
 
 ## Tests
+
+Every push to `main` and every pull request runs the suite in GitHub Actions ([.github/workflows/tests.yml](.github/workflows/tests.yml)): on SQLite with Python 3.11, 3.12 and 3.13, and against a real MySQL 8.4 server. The MySQL job also checks that `schema.sql` loads cleanly.
+
+To run it locally:
 
 ```bash
 pytest                                      # fast, in-memory SQLite
