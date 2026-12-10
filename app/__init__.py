@@ -52,6 +52,17 @@ def create_app(config_class=Config) -> Flask:
     def d(value):
         return value.strftime("%b %d, %Y") if value else "—"
 
+    @app.get("/healthz")
+    def healthz():
+        """Health check for load balancers / Elastic Beanstalk: 200 only when the DB answers."""
+        from sqlalchemy import text
+        try:
+            db.session.execute(text("SELECT 1"))
+            return {"status": "ok"}
+        except Exception:
+            db.session.rollback()
+            return {"status": "database unavailable"}, 503
+
     for code in (403, 404, 500):
         app.register_error_handler(
             code, lambda e, code=code: (render_template("errors/error.html", code=code), code)

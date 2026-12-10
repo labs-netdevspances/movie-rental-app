@@ -1,0 +1,11 @@
+# Files the EB CLI leaves out of the deployment bundle
+.git/
+.github/
+.venv/
+venv/
+.env
+__pycache__/
+*.pyc
+.pytest_cache/
+instance/
+tests/

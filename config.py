@@ -15,7 +15,11 @@ def _mysql_url(include_db: bool = True) -> str:
     port = os.getenv("MYSQL_PORT", "3306")
     db = os.getenv("MYSQL_DATABASE", "movie_rental") if include_db else ""
     auth = f"{user}:{password}" if password else user
-    return f"mysql+pymysql://{auth}@{host}:{port}/{db}?charset=utf8mb4"
+    url = f"mysql+pymysql://{auth}@{host}:{port}/{db}?charset=utf8mb4"
+    ssl_ca = os.getenv("MYSQL_SSL_CA")  # e.g. the Amazon RDS CA bundle: encrypts and verifies the connection
+    if ssl_ca:
+        url += f"&ssl_ca={quote_plus(ssl_ca)}"
+    return url
 
 
 class Config:

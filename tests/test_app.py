@@ -241,3 +241,22 @@ def test_admin_checkin_overdue(client):
     assert overdue.is_returned and overdue.late_fee > 0
     # staff can't waive fees, admins can
     assert client.post(f"/admin/rentals/{overdue.id}/waive").status_code == 403
+
+
+def test_healthz(client):
+    resp = client.get("/healthz")
+    assert resp.status_code == 200
+    assert resp.get_json() == {"status": "ok"}
+
+
+def test_mysql_ssl_ca_url(monkeypatch):
+    from sqlalchemy.engine import make_url
+    from sqlalchemy.dialects.mysql.pymysql import MySQLDialect_pymysql
+    import config
+
+    monkeypatch.setenv("MYSQL_HOST", "db.example.rds.amazonaws.com")
+    monkeypatch.setenv("MYSQL_PASSWORD", "p@ss")
+    monkeypatch.setenv("MYSQL_SSL_CA", "/opt/movie-rental/rds-ca.pem")
+    _, kwargs = MySQLDialect_pymysql().create_connect_args(make_url(config._mysql_url()))
+    assert kwargs["ssl"] == {"ca": "/opt/movie-rental/rds-ca.pem"}
+    assert kwargs["password"] == "p@ss"

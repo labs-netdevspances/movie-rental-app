@@ -113,6 +113,16 @@ FLASK_DEBUG=0 gunicorn -w 4 -b 0.0.0.0:8000 run:app
 ```
 Put it behind a reverse proxy with HTTPS (nginx, Caddy and so on) and set `SESSION_COOKIE_SECURE=1` in `.env`.
 
+### Deploying on AWS
+
+[`deploy/aws/`](deploy/aws/README.md) holds three step-by-step labs with scripts:
+
+1. [A single EC2 instance](deploy/aws/01-single-ec2.md) running nginx, gunicorn and MySQL
+2. [A custom VPC with EC2 and RDS](deploy/aws/02-vpc-ec2-rds.md): subnets, IGW, route tables and security groups
+3. [Elastic Beanstalk + RDS](deploy/aws/03-elastic-beanstalk-rds.md)
+
+`GET /healthz` returns 200 when the app can reach its database, for load balancer health checks. Set `MYSQL_SSL_CA` to a CA bundle path to encrypt and verify the MySQL connection, for example to Amazon RDS.
+
 ## Project layout
 
 ```
